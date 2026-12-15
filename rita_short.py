@@ -3,11 +3,11 @@
 """
 RITA — 50s vertical short generator (free stack)
   TTS   : edge-tts (Microsoft neural voices, free)
-  Images: pollinations.ai (free, no key)
+  Images: pollinations.ai (free, no key — 1 image / 45s per network, so we retry)
   Video : ffmpeg (Ken Burns + burned-in Arabic subtitles + progress bar)
 Output: 1080x1920 MP4, ~50s, ready for YouTube Shorts / TikTok / Reels.
 """
-import asyncio, json, os, subprocess, sys, urllib.parse, urllib.request
+import asyncio, json, os, subprocess, sys, time, urllib.parse, urllib.request
 
 W, H, FPS = 1080, 1920, 30
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -75,15 +75,30 @@ async def tts_line(text, voice, path):
 
 
 # ---------------------------------------------------------------- images ----
-def fetch_image(prompt, path, seed):
+def fetch_image(prompt, path, seed, attempts=10):
+    """pollinations free tier: 1 image / 45s per network -> retry on 402."""
     if os.path.exists(path) and os.path.getsize(path) > 20000:
         return
     q = urllib.parse.quote(prompt)
     url = (f"https://image.pollinations.ai/prompt/{q}"
-           f"?width=1080&height=1920&nologo=true&seed={seed}&model=flux")
-    req = urllib.request.Request(url, headers={"User-Agent": "RITA/1.0"})
-    with urllib.request.urlopen(req, timeout=180) as r, open(path, "wb") as f:
-        f.write(r.read())
+           f"?width={W}&height={H}&nologo=true&seed={seed}")
+    last = None
+    for k in range(attempts):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "RITA/1.0"})
+            with urllib.request.urlopen(req, timeout=180) as r:
+                data = r.read()
+            if len(data) > 20000 and data[:2] == b"\xff\xd8":
+                with open(path, "wb") as f:
+                    f.write(data)
+                return
+            last = f"bad payload {len(data)}B"
+        except Exception as e:
+            last = str(e)
+        wait = 50
+        print(f"  image {seed}: retry {k+1}/{attempts} in {wait}s ({last})", flush=True)
+        time.sleep(wait)
+    raise SystemExit(f"image fetch failed for seed {seed}: {last}")
 
 
 # ------------------------------------------------------------- subtitles ----
@@ -136,7 +151,7 @@ def main():
         ip = os.path.join(work, f"img{i}.jpg")
         fetch_image(prompt, ip, seed=100 + i * 7)
         img_paths.append(ip)
-        print(f"scene {i}: audio {dur(ap):.2f}s  img {os.path.getsize(ip)//1024}KB")
+        print(f"scene {i}: audio {dur(ap):.2f}s  img {os.path.getsize(ip)//1024}KB", flush=True)
 
     # 2) timeline
     t = INTRO
@@ -147,7 +162,7 @@ def main():
         segs.append((t, t + d, SCENES[i][1]))
         t += d + GAP
     total = t - GAP + OUTRO
-    print(f"total duration: {total:.2f}s")
+    print(f"total duration: {total:.2f}s", flush=True)
 
     # 3) concat audio with gaps
     parts = []
@@ -219,7 +234,7 @@ def main():
          "-map", "[v]", "-map", "[a]", "-t", f"{total:.3f}",
          "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-pix_fmt", "yuv420p",
          "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", final])
-    print("DONE:", final, f"{os.path.getsize(final)/1e6:.1f} MB", f"{dur(final):.2f}s")
+    print("DONE:", final, f"{os.path.getsize(final)/1e6:.1f} MB", f"{dur(final):.2f}s", flush=True)
 
 
 if __name__ == "__main__":
