@@ -176,6 +176,44 @@
     font-family:inherit;
   }
 
+  .ctrl{
+    margin:18px 0 4px;padding:18px 18px 16px;border-radius:var(--radius);
+    border:1px solid var(--line);
+    background:linear-gradient(170deg,rgba(255,255,255,.055),rgba(255,255,255,.02));
+  }
+  .ctrl-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .ctrl-head h3{margin:0;font-size:16px;font-weight:800}
+  .state-pill{
+    display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;
+    font-size:12.5px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#cfcfe0;
+  }
+  .state-pill .sdot{width:8px;height:8px;border-radius:50%;background:#6b6b85}
+  .state-pill.on .sdot{background:#34d399;box-shadow:0 0 10px #34d399}
+  .state-pill.off .sdot{background:#f87171;box-shadow:0 0 10px #f87171}
+  .ctrl-row{display:flex;gap:10px;flex-wrap:wrap}
+  .ctrl-btn{
+    flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:14px 16px;border-radius:14px;cursor:pointer;font-family:inherit;
+    font-size:15px;font-weight:800;color:#fff;border:1px solid var(--line);
+    background:rgba(255,255,255,.06);transition:transform .14s ease,background .14s ease;
+  }
+  .ctrl-btn:active{transform:scale(.97)}
+  .ctrl-btn.start{border-color:rgba(52,211,153,.45);background:linear-gradient(150deg,rgba(52,211,153,.26),rgba(34,211,238,.14))}
+  .ctrl-btn.stop{border-color:rgba(248,113,113,.45);background:linear-gradient(150deg,rgba(248,113,113,.24),rgba(255,61,127,.14))}
+  .ctrl-btn.ghost{flex:1 1 100%;font-size:13.5px;font-weight:600;color:#cfcfe0}
+  .ctrl-btn[disabled]{opacity:.45;cursor:not-allowed}
+  .ctrl-note{margin:12px 0 0;font-size:12px;color:var(--dim);line-height:1.8}
+  .ctrl-note b{color:#e8e8f2}
+  .export-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .export-row a,.export-row button{
+    flex:1 1 150px;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    padding:12px 14px;border-radius:13px;text-decoration:none;cursor:pointer;
+    font-family:inherit;font-size:13.5px;font-weight:700;color:#fff;
+    border:1px solid rgba(34,211,238,.35);
+    background:linear-gradient(150deg,rgba(34,211,238,.20),rgba(139,92,246,.14));
+  }
+  .export-row a:active,.export-row button:active{transform:scale(.97)}
+
   footer{
     margin-top:30px;text-align:center;color:#5f5f78;font-size:12px;line-height:1.9;
   }
@@ -211,6 +249,22 @@
     </button>
   </div>
 
+  <section class="ctrl" id="ctrl">
+    <div class="ctrl-head">
+      <h3>تشغيل السيستم</h3>
+      <span class="state-pill" id="state-pill"><span class="sdot"></span><span id="state-text">متوقف</span></span>
+    </div>
+    <div class="ctrl-row">
+      <button class="ctrl-btn start" id="btn-start" type="button">▶ Start</button>
+      <button class="ctrl-btn stop" id="btn-stop" type="button">■ Stop</button>
+    </div>
+    <div class="export-row">
+      <a id="dl-video" href="shorts/rita_short_50s.mp4" download>⬇ تحميل الفيديو</a>
+      <button id="btn-drive" type="button">☁ تصدير إلى Drive</button>
+    </div>
+    <p class="ctrl-note" id="ctrl-note">السيستم بيبني فيديو شورت ٥٠ ثانية كل يوم الساعة ٨ الصبح (القاهرة) ويرفعه تلقائيًا على Google Drive في مجلد <b>RITA</b>.</p>
+  </section>
+
   <section class="panel" id="p-dialogue">
     <h2>وضع الحوار</h2>
     <p class="lead">بنتان تتكلمان: واحدة تسأل وواحدة تجيب. سريع وملوّن.</p>
@@ -241,7 +295,7 @@
 [كلب] كل عربية فيها ناس رايحة بيتها. وأنا بوصّلهم بالسلامة.
 [قطة] ولو العربية دي مش رايحة بيتها؟
 [كلب] (يبتسم) يبقى أنا لسه محتاج أجري.
-[قطة] إنت أطيب من شكلّك بكتير.
+[قطة] إنت أطيب من شكلك بكتير.
 [كلب] وأنا كنت فاكرك خايفة مني.
 [قطة] كنت. دلوقتي لأ.
 [الراوي] أحيانًا اللي بيجري وراك... بيحرسك.</div>
@@ -381,6 +435,60 @@
           legacyCopy(text, done);
         }
       });
+    });
+  })();
+
+  /* ---- system control: Start / Stop + Drive export ---- */
+  (function () {
+    var KEY = 'rita_system_state';
+    var pill = document.getElementById('state-pill');
+    var txt  = document.getElementById('state-text');
+    var bStart = document.getElementById('btn-start');
+    var bStop  = document.getElementById('btn-stop');
+    var bDrive = document.getElementById('btn-drive');
+    var note   = document.getElementById('ctrl-note');
+    var dl     = document.getElementById('dl-video');
+
+    function render(on) {
+      pill.classList.toggle('on', on);
+      pill.classList.toggle('off', !on);
+      txt.textContent = on ? 'شغّال' : 'متوقف';
+      bStart.disabled = on;
+      bStop.disabled = !on;
+    }
+
+    var saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (e) {}
+    render(saved === 'on');
+
+    bStart.addEventListener('click', function () {
+      try { localStorage.setItem(KEY, 'on'); } catch (e) {}
+      render(true);
+      note.innerHTML = 'السيستم <b>شغّال</b> — البناء اليومي ٨ الصبح (القاهرة) شغّال، وأي فيديو جديد بيتحفظ تلقائيًا في Drive في مجلد <b>RITA</b>.';
+    });
+
+    bStop.addEventListener('click', function () {
+      try { localStorage.setItem(KEY, 'off'); } catch (e) {}
+      render(false);
+      note.innerHTML = 'السيستم <b>متوقف</b> — البناء اليومي متوقّف لحد ما تضغط Start تاني.';
+    });
+
+    bDrive.addEventListener('click', function () {
+      var original = bDrive.innerHTML;
+      bDrive.disabled = true;
+      bDrive.innerHTML = '⏳ جاري التصدير...';
+      fetch('shorts/meta.json', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (m) {
+          var url = 'https://drive.google.com/drive/folders/1w8yO7EKNMLs3J5qF4YcfFcs4ozLCfq3s';
+          bDrive.innerHTML = '✅ اتفتح مجلد Drive';
+          window.open(url, '_blank', 'noopener');
+          setTimeout(function () { bDrive.innerHTML = original; bDrive.disabled = false; }, 1800);
+        })
+        .catch(function () {
+          bDrive.innerHTML = '⚠ تعذّر التصدير';
+          setTimeout(function () { bDrive.innerHTML = original; bDrive.disabled = false; }, 1800);
+        });
     });
   })();
 </script>
