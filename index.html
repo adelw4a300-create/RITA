@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a12">
+<title>RITA — فيديو شورت يومي</title>
+<style>
+  :root{
+    --bg:#08080f;
+    --bg2:#0e0e1a;
+    --card:rgba(255,255,255,.045);
+    --card-hi:rgba(255,255,255,.08);
+    --line:rgba(255,255,255,.10);
+    --txt:#f2f2f7;
+    --dim:#9a9ab0;
+    --pink:#ff3d7f;
+    --violet:#8b5cf6;
+    --cyan:#22d3ee;
+    --amber:#fbbf24;
+    --radius:22px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--txt);
+    font-family:"Segoe UI","Tahoma","Noto Naskh Arabic",Arial,sans-serif;
+    min-height:100vh;
+    line-height:1.65;
+    overflow-x:hidden;
+    padding:0 0 40px;
+  }
+  body::before{
+    content:"";
+    position:fixed;inset:-20% -20% auto -20%;height:70vh;
+    background:
+      radial-gradient(45% 55% at 25% 20%, rgba(255,61,127,.20), transparent 70%),
+      radial-gradient(45% 55% at 78% 8%, rgba(139,92,246,.22), transparent 70%),
+      radial-gradient(40% 50% at 50% 60%, rgba(34,211,238,.10), transparent 70%);
+    filter:blur(20px);
+    pointer-events:none;z-index:0;
+  }
+  .wrap{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:0 18px}
+
+  header{padding:34px 0 22px;text-align:center}
+  .logo{
+    font-size:44px;font-weight:800;letter-spacing:6px;
+    background:linear-gradient(100deg,var(--pink),var(--violet) 55%,var(--cyan));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    margin:0;line-height:1.1;
+  }
+  .tag{margin:8px 0 0;color:var(--dim);font-size:15px}
+  .pill{
+    display:inline-flex;align-items:center;gap:7px;
+    margin-top:14px;padding:7px 15px;border-radius:999px;
+    background:var(--card);border:1px solid var(--line);
+    font-size:13px;color:#cfcfe0;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 10px #34d399}
+
+  .btns{display:flex;flex-direction:column;gap:14px;margin:26px 0 8px}
+  .btn{
+    display:flex;align-items:center;gap:16px;
+    width:100%;padding:22px 20px;
+    border-radius:var(--radius);
+    border:1px solid var(--line);
+    background:linear-gradient(160deg,var(--card-hi),var(--card));
+    color:var(--txt);
+    font-family:inherit;font-size:19px;font-weight:700;
+    text-align:right;cursor:pointer;
+    transition:transform .16s ease,border-color .16s ease,background .16s ease;
+    position:relative;overflow:hidden;
+  }
+  .btn:active{transform:scale(.975)}
+  .btn .ico{
+    flex:0 0 46px;height:46px;border-radius:14px;
+    display:grid;place-items:center;font-size:22px;
+    background:rgba(255,255,255,.07);
+  }
+  .btn .lbl{flex:1;display:flex;flex-direction:column;gap:2px}
+  .btn .sub{font-size:12.5px;font-weight:500;color:var(--dim);letter-spacing:0}
+  .btn .arrow{color:var(--dim);font-size:18px;transition:transform .2s}
+  .btn[aria-expanded="true"]{border-color:rgba(255,61,127,.55);background:linear-gradient(160deg,rgba(255,61,127,.16),rgba(139,92,246,.10))}
+  .btn[aria-expanded="true"] .arrow{transform:rotate(-90deg)}
+  .btn.dialogue .ico{background:linear-gradient(140deg,rgba(255,61,127,.30),rgba(255,61,127,.10))}
+  .btn.cinema .ico{background:linear-gradient(140deg,rgba(34,211,238,.26),rgba(139,92,246,.16))}
+  .btn.steps .ico{background:linear-gradient(140deg,rgba(251,191,36,.26),rgba(251,191,36,.08))}
+
+  .panel{
+    display:none;
+    margin-top:16px;
+    padding:22px 20px;
+    border-radius:var(--radius);
+    border:1px solid var(--line);
+    background:linear-gradient(170deg,rgba(255,255,255,.055),rgba(255,255,255,.02));
+    animation:rise .28s ease both;
+  }
+  .panel.open{display:block}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  .panel h2{margin:0 0 4px;font-size:20px}
+  .panel .lead{margin:0 0 18px;color:var(--dim);font-size:14px}
+
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+  .chip{
+    font-size:12.5px;padding:6px 12px;border-radius:999px;
+    background:rgba(255,255,255,.06);border:1px solid var(--line);color:#d6d6e6;
+  }
+  .chip.hot{background:rgba(255,61,127,.14);border-color:rgba(255,61,127,.35);color:#ffb3cb}
+  .chip.cool{background:rgba(34,211,238,.12);border-color:rgba(34,211,238,.32);color:#a5eefb}
+
+  .rows{display:flex;flex-direction:column;gap:12px}
+  .row{
+    display:flex;gap:12px;align-items:flex-start;
+    padding:13px 14px;border-radius:15px;
+    background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06);
+  }
+  .row .k{flex:0 0 auto;font-size:12px;color:var(--dim);min-width:74px;padding-top:2px}
+  .row .v{flex:1;font-size:14.5px;color:#e8e8f2}
+  .row .v b{color:#fff}
+
+  .steps{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+  .step{
+    display:flex;gap:14px;align-items:center;
+    padding:15px 16px;border-radius:16px;
+    background:rgba(255,255,255,.035);
+    border:1px solid rgba(255,255,255,.07);
+  }
+  .num{
+    flex:0 0 38px;height:38px;border-radius:12px;
+    display:grid;place-items:center;
+    font-weight:800;font-size:16px;
+    background:linear-gradient(150deg,rgba(255,61,127,.28),rgba(139,92,246,.22));
+    border:1px solid rgba(255,255,255,.10);
+  }
+  .step .t{flex:1}
+  .step .t b{display:block;font-size:15.5px;margin-bottom:1px}
+  .step .t span{font-size:12.5px;color:var(--dim)}
+
+  .note{
+    margin-top:18px;padding:14px 16px;border-radius:15px;
+    background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.22);
+    font-size:13px;color:#f5e2b0;
+  }
+  .note b{color:#ffd97a}
+
+  .ready{
+    margin-top:18px;padding:16px 16px 14px;border-radius:16px;
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+  }
+  .ready-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
+  .ready-head h3{margin:0;font-size:15px;font-weight:800;color:#fff}
+  .ready-head .tagline{font-size:11.5px;color:var(--dim);font-weight:500;margin-top:1px}
+  .copy-btn{
+    flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;
+    padding:9px 14px;border-radius:11px;cursor:pointer;
+    font-family:inherit;font-size:13px;font-weight:700;
+    color:#fff;border:1px solid rgba(255,61,127,.45);
+    background:linear-gradient(150deg,rgba(255,61,127,.28),rgba(139,92,246,.20));
+    transition:transform .14s ease,background .14s ease,border-color .14s ease;
+  }
+  .copy-btn:active{transform:scale(.96)}
+  .copy-btn.done{border-color:rgba(52,211,153,.55);background:linear-gradient(150deg,rgba(52,211,153,.28),rgba(34,211,238,.18))}
+  .idea-line{
+    font-size:14px;color:#ffd0e0;margin:0 0 12px;padding:11px 13px;border-radius:12px;
+    background:rgba(255,61,127,.10);border:1px solid rgba(255,61,127,.22);
+  }
+  .idea-line b{color:#fff}
+  .idea-line.cool{color:#bdeffb;background:rgba(34,211,238,.09);border-color:rgba(34,211,238,.22)}
+  .script-body{
+    white-space:pre-wrap;word-break:break-word;
+    font-size:14.5px;line-height:1.95;color:#e8e8f2;
+    background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.06);
+    padding:14px 15px;border-radius:13px;margin:0;
+    font-family:inherit;
+  }
+
+  footer{
+    margin-top:30px;text-align:center;color:#5f5f78;font-size:12px;line-height:1.9;
+  }
+  footer .sep{opacity:.4;margin:0 6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1 class="logo">RITA</h1>
+    <p class="tag">فيديو شورت يومي — ٦ خطوات، كلها مجانية</p>
+    <div class="pill"><span class="dot"></span> فيديو واحد يوميًا · حتى ٣ كحد أقصى</div>
+  </header>
+
+  <div class="btns">
+    <button class="btn dialogue" data-panel="p-dialogue" aria-expanded="false">
+      <span class="ico">💬</span>
+      <span class="lbl">وضع الحوار<span class="sub">بنتان تتكلمان · ألغاز وحكايات ونصائح</span></span>
+      <span class="arrow">‹</span>
+    </button>
+
+    <button class="btn cinema" data-panel="p-cinema" aria-expanded="false">
+      <span class="ico">🌫️</span>
+      <span class="lbl">الوضع السينمائي<span class="sub">راوٍ واحد · قصص غامضة وملفات سرية</span></span>
+      <span class="arrow">‹</span>
+    </button>
+
+    <button class="btn steps" data-panel="p-steps" aria-expanded="false">
+      <span class="ico">🧭</span>
+      <span class="lbl">الخطوات الست<span class="sub">من الفكرة إلى النشر</span></span>
+      <span class="arrow">‹</span>
+    </button>
+  </div>
+
+  <section class="panel" id="p-dialogue">
+    <h2>وضع الحوار</h2>
+    <p class="lead">بنتان تتكلمان: واحدة تسأل وواحدة تجيب. سريع وملوّن.</p>
+    <div class="meta">
+      <span class="chip hot">٣٥–٤٥ ثانية</span>
+      <span class="chip">كرتون ملوّن</span>
+      <span class="chip">إيقاع سريع</span>
+    </div>
+    <div class="rows">
+      <div class="row"><span class="k">الشكل</span><span class="v">صور ثابتة متحركة + صوت + نص = <b>MP4</b></span></div>
+      <div class="row"><span class="k">المحتوى</span><span class="v">ألغاز · حكايات · نصائح</span></div>
+      <div class="row"><span class="k">الأدوار</span><span class="v">سؤال من الأولى، وجواب من الثانية — تبادل واضح</span></div>
+      <div class="row"><span class="k">التجميع</span><span class="v">CapCut المجاني</span></div>
+    </div>
+
+    <div class="ready">
+      <div class="ready-head">
+        <div>
+          <h3>فكرة جاهزة + سكريبت</h3>
+          <div class="tagline">٣٥–٤٥ ثانية · صوتان</div>
+        </div>
+        <button class="copy-btn" data-copy="dlg-script" type="button">📋 Copy</button>
+      </div>
+      <p class="idea-line"><b>الفكرة:</b> قطة بتسأل كلب ليه بيجري ورا العربيات — والجواب يقلب المشهد.</p>
+      <div class="script-body" id="dlg-script">[قطة] إنت ليه بتجري ورا كل عربية تعدّي؟
+[كلب] مش بجري وراها... أنا بحرسها.
+[قطة] تحرسها؟ إزاي يعني؟
+[كلب] كل عربية فيها ناس رايحة بيتها. وأنا بوصّلهم بالسلامة.
+[قطة] ولو العربية دي مش رايحة بيتها؟
+[كلب] (يبتسم) يبقى أنا لسه محتاج أجري.
+[قطة] إنت أطيب من شكلّك بكتير.
+[كلب] وأنا كنت فاكرك خايفة مني.
+[قطة] كنت. دلوقتي لأ.
+[الراوي] أحيانًا اللي بيجري وراك... بيحرسك.</div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-cinema">
+    <h2>الوضع السينمائي</h2>
+    <p class="lead">راوٍ واحد يحكي بغموض — لا يقرأ فقط، بل يمثّل بالصوت.</p>
+    <div class="meta">
+      <span class="chip cool">٣٥–٤٥ ثانية</span>
+      <span class="chip">مظلم وضبابي</span>
+      <span class="chip">سينمائي</span>
+    </div>
+    <div class="rows">
+      <div class="row"><span class="k">الصوت</span><span class="v">هادئ وغامض في البداية، ثم <b>أقوى</b> عند الجزء المرعب</span></div>
+      <div class="row"><span class="k">التمثيل</span><span class="v">فتح كتاب · النظر خلف الظهر · المشي في قرية مظلمة</span></div>
+      <div class="row"><span class="k">المحتوى</span><span class="v">قصص غامضة · ملفات سرية</span></div>
+      <div class="row"><span class="k">Kling</span><span class="v">اختياري — نجهّز له <b>برومبت جاهز</b> للمشاهد السينمائية</span></div>
+      <div class="row"><span class="k">التجميع</span><span class="v">CapCut المجاني</span></div>
+    </div>
+
+    <div class="ready">
+      <div class="ready-head">
+        <div>
+          <h3>قصة جاهزة + سكريبت تمثيل</h3>
+          <div class="tagline">٣٥–٤٥ ثانية · راوٍ واحد</div>
+        </div>
+        <button class="copy-btn" data-copy="cin-script" type="button">📋 Copy</button>
+      </div>
+      <p class="idea-line cool"><b>القصة:</b> بيت واحد في قرية مظلمة بينوّر كل ليلة الساعة ٣:١٧ — ومحدش عارف مين ساكن فيه.</p>
+      <div class="script-body" id="cin-script">[الراوي — بصوت هادي]
+في قرية مظلمة، كل ليلة الساعة ٣:١٧، بيت واحد بس بينوّر.
+[صوت خطوات]
+محدش عارف مين ساكن فيه. الباب بيتفتح لوحده... ويقفل لوحده.
+[همس]
+اللي دخل مرة، رجع بعد ٣ أيام. ومش فاكر حاجة.
+[صوت ورق]
+وفي الدرج، ملف مكتوب عليه: «اللي هيقرأ الاسم... هيبقى هو.»
+[صوت قلم]
+والاسم... لسه بيتكتب.
+[الراوي — بصوت أعلى]
+لو سمعت الباب بيتفتح الليلة... متبصّش.</div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-steps">
+    <h2>الخطوات الست</h2>
+    <p class="lead">نفس الترتيب كل يوم — لا خطوة تُقفز.</p>
+    <div class="steps">
+      <div class="step"><span class="num">١</span><span class="t"><b>الفكرة</b><span>لغز أو حكاية أو قصة غامضة</span></span></div>
+      <div class="step"><span class="num">٢</span><span class="t"><b>النص</b><span>حوار أو سرد — ٣٥ إلى ٤٥ ثانية</span></span></div>
+      <div class="step"><span class="num">٣</span><span class="t"><b>الصوت</b><span>تسجيل أو تحويل النص إلى كلام</span></span></div>
+      <div class="step"><span class="num">٤</span><span class="t"><b>الفيديو</b><span>صور ثابتة متحركة + نص + صوت</span></span></div>
+      <div class="step"><span class="num">٥</span><span class="t"><b>العنوان والوصف والهاشتاجات</b><span>جاهزة قبل الرفع</span></span></div>
+      <div class="step"><span class="num">٦</span><span class="t"><b>الرفع والجدولة</b><span>فيديو واحد يوميًا</span></span></div>
+    </div>
+    <div class="note"><b>القاعدة:</b> فيديو واحد يوميًا في البداية — والحد الأقصى ٣ في اليوم. كل الأدوات مجانية.</div>
+  </section>
+
+  <footer>
+    RITA · V1 <span class="sep">|</span> صور ثابتة متحركة + صوت + نص = MP4
+    <br>بدون كاميرا · بدون تصوير
+  </footer>
+
+</div>
+
+<script>
+  (function () {
+    var buttons = document.querySelectorAll('.btn[data-panel]');
+    var panels  = document.querySelectorAll('.panel');
+
+    function closeAll(except) {
+      panels.forEach(function (p) {
+        if (p !== except) p.classList.remove('open');
+      });
+      buttons.forEach(function (b) {
+        if (b.dataset.panel !== (except && except.id)) {
+          b.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var target = document.getElementById(btn.dataset.panel);
+        if (!target) return;
+        var isOpen = target.classList.contains('open');
+        closeAll(null);
+        if (!isOpen) {
+          target.classList.add('open');
+          btn.setAttribute('aria-expanded', 'true');
+          setTimeout(function () {
+            target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }, 60);
+        }
+      });
+    });
+
+    function legacyCopy(text, done) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      if (ok) done();
+    }
+
+    document.querySelectorAll('.copy-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var el = document.getElementById(btn.dataset.copy);
+        if (!el) return;
+        var text = el.innerText;
+        var original = btn.innerHTML;
+
+        function done() {
+          btn.classList.add('done');
+          btn.innerHTML = '✅ تم النسخ';
+          setTimeout(function () {
+            btn.classList.remove('done');
+            btn.innerHTML = original;
+          }, 1600);
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(function () {
+            legacyCopy(text, done);
+          });
+        } else {
+          legacyCopy(text, done);
+        }
+      });
+    });
+  })();
+</script>
+</body>
+</html>
