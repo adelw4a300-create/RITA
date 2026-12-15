@@ -2,6 +2,11 @@ name: RITA Short
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "rita_short.py"
+      - ".github/workflows/rita-short.yml"
   schedule:
     - cron: "0 6 * * *"   # 08:00 Cairo (UTC+2)
 
