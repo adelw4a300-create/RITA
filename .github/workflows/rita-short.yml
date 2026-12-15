@@ -11,7 +11,7 @@ on:
     - cron: "0 6 * * *"   # 08:00 Cairo (UTC+2)
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -37,7 +37,25 @@ jobs:
           ls -la fonts/
 
       - name: Build the 50s short
-        run: python3 rita_short.py
+        id: build
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python3 rita_short.py 2>&1 | tee build.log
+
+      - name: Commit build log on failure
+        if: steps.build.outcome == 'failure'
+        run: |
+          tail -c 4000 build.log > build_error.txt
+          git config user.name "rita-bot"
+          git config user.email "rita-bot@users.noreply.github.com"
+          git add build_error.txt
+          git commit -m "diag: build error log" || true
+          git push || true
+
+      - name: Fail if build failed
+        if: steps.build.outcome == 'failure'
+        run: exit 1
 
       - name: Upload MP4
         uses: actions/upload-artifact@v4
