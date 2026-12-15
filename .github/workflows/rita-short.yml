@@ -20,17 +20,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check system state (Start / Stop)
+        id: state
+        run: |
+          STATE=$(cat system_state.txt 2>/dev/null | tr -d '[:space:]' || echo "on")
+          echo "state=$STATE" >> "$GITHUB_OUTPUT"
+          echo "System state: $STATE"
+
+      - name: Skip when system is stopped
+        if: steps.state.outputs.state == 'off' && github.event_name == 'schedule'
+        run: |
+          echo "System is OFF (system_state.txt = off) — skipping scheduled build."
+          exit 0
+
       - uses: actions/setup-python@v5
+        if: steps.state.outputs.state != 'off' || github.event_name != 'schedule'
         with:
           python-version: "3.11"
 
       - name: Install ffmpeg + python deps
+        if: steps.state.outputs.state != 'off' || github.event_name != 'schedule'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
-          pip install --quiet edge-tts
+          pip install --quiet edge-tts google-api-python-client google-auth
 
       - name: Download Arabic font (Cairo)
+        if: steps.state.outputs.state != 'off' || github.event_name != 'schedule'
         run: |
           mkdir -p fonts
           curl -sL -o fonts/Cairo.ttf "https://github.com/google/fonts/raw/main/ofl/cairo/Cairo%5Bslnt%2Cwght%5D.ttf"
@@ -38,6 +54,7 @@ jobs:
 
       - name: Build the 50s short
         id: build
+        if: steps.state.outputs.state != 'off' || github.event_name != 'schedule'
         continue-on-error: true
         run: |
           set -o pipefail
@@ -58,6 +75,7 @@ jobs:
         run: exit 1
 
       - name: Publish MP4 + metadata to repo
+        if: steps.build.outcome == 'success'
         run: |
           mkdir -p shorts
           cp out/rita_short_50s.mp4 shorts/rita_short_50s.mp4
@@ -71,8 +89,20 @@ jobs:
           git push || true
 
       - name: Upload MP4 artifact
+        if: steps.build.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: rita-short-50s
           path: out/rita_short_50s.mp4
           retention-days: 30
+
+      - name: Upload to Google Drive (folder RITA)
+        if: steps.build.outcome == 'success'
+        env:
+          GDRIVE_SA_JSON: ${{ secrets.GDRIVE_SA_JSON }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ vars.GDRIVE_FOLDER_ID || '1w8yO7EKNMLs3J5qF4YcfFcs4ozLCfq3s' }}
+        run: |
+          python3 drive_upload.py
