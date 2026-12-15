@@ -63,21 +63,7 @@ jobs:
           cp out/rita_short_50s.mp4 shorts/rita_short_50s.mp4
           DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 shorts/rita_short_50s.mp4)
           SIZE=$(stat -c%s shorts/rita_short_50s.mp4)
-          python3 - "$DUR" "$SIZE" <<'PY'
-          import json, sys, datetime
-          dur, size = float(sys.argv[1]), int(sys.argv[2])
-          meta = {
-            "file": "shorts/rita_short_50s.mp4",
-            "duration_sec": round(dur, 2),
-            "size_bytes": size,
-            "width": 1080, "height": 1920, "fps": 30,
-            "built_at": datetime.datetime.utcnow().isoformat() + "Z",
-            "commit": "${{ github.sha }}",
-            "run": "${{ github.run_id }}",
-          }
-          open("shorts/meta.json", "w").write(json.dumps(meta, indent=2))
-          print(json.dumps(meta, indent=2))
-          PY
+          python3 -c "import json,sys,datetime; d=float(sys.argv[1]); s=int(sys.argv[2]); m={'file':'shorts/rita_short_50s.mp4','duration_sec':round(d,2),'size_bytes':s,'width':1080,'height':1920,'fps':30,'built_at':datetime.datetime.utcnow().isoformat()+'Z','commit':sys.argv[3],'run':sys.argv[4]}; open('shorts/meta.json','w').write(json.dumps(m,indent=2)); print(json.dumps(m,indent=2))" "$DUR" "$SIZE" "${{ github.sha }}" "${{ github.run_id }}"
           git config user.name "rita-bot"
           git config user.email "rita-bot@users.noreply.github.com"
           git add shorts/rita_short_50s.mp4 shorts/meta.json
