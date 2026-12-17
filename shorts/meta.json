@@ -1,11 +1,11 @@
 {
   "file": "shorts/rita_short_50s.mp4",
   "duration_sec": 49.89,
-  "size_bytes": 7781986,
+  "size_bytes": 7781979,
   "width": 1080,
   "height": 1920,
   "fps": 30,
-  "built_at": "2026-12-16T06:38:50.704457Z",
-  "commit": "d59f0cd377645b2318df7b8141e4c6abd7c65847",
-  "run": "49736520637"
+  "built_at": "2026-12-17T06:39:45.329882Z",
+  "commit": "25d7e15cab816c5b26bb2f5a1d41007e9ad068bc",
+  "run": "49993707869"
 }
