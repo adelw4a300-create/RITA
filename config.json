@@ -1,0 +1,44 @@
+{
+  "enabled": true,
+  "schedule_time": "08:00",
+  "timezone": "Africa/Cairo",
+  "voice": "ar-EG-SalmaNeural",
+  "voice_rate": "-8%",
+  "title": "RITA",
+  "intro_sub": "قصة غامضة · ٥٠ ثانية",
+  "outro_sub": "فيديو واحد كل يوم",
+  "idea": "قصة «البيت اللي بينوّر الساعة ٣:١٧» — بيت واحد في قرية مظلمة بينوّر كل ليلة في نفس الوقت، ومحدش عارف مين ساكن فيه.",
+  "script": "في قرية مظلمة، كل ليلة الساعة ٣:١٧، بيت واحد بس بينوّر.\nمحدش عارف مين ساكن فيه. الباب بيتفتح لوحده... ويقفل لوحده.\nاللي دخل مرة، رجع بعد ٣ أيام. ومش فاكر حاجة.\nوفي الدرج، ملف مكتوب عليه: «اللي هيقرأ الاسم... هيبقى هو.»\nوالاسم... لسه بيتكتب.\nلو سمعت الباب بيتفتح الليلة... متبصّش.",
+  "scenes": [
+    {
+      "text": "في قرية مظلمة، كل ليلة الساعة ٣:١٧، بيت واحد بس بينوّر.",
+      "image_prompt": "cinematic dark arabic village at night, one old house with a single glowing warm window, thick fog, moody film still, vertical composition, 35mm",
+      "image_url": ""
+    },
+    {
+      "text": "محدش عارف مين ساكن فيه. الباب بيتفتح لوحده... ويقفل لوحده.",
+      "image_prompt": "old wooden door of a dark house slightly open, cold blue light spilling out, dust in the air, cinematic horror film still, vertical",
+      "image_url": ""
+    },
+    {
+      "text": "اللي دخل مرة، رجع بعد ٣ أيام. ومش فاكر حاجة.",
+      "image_prompt": "a lone silhouette walking away from a dark house at dawn, empty road, mist, cinematic wide shot, vertical",
+      "image_url": ""
+    },
+    {
+      "text": "وفي الدرج، ملف مكتوب عليه: «اللي هيقرأ الاسم... هيبقى هو.»",
+      "image_prompt": "an old dusty paper file on a wooden drawer, handwritten arabic ink, candle light, close up, cinematic, vertical",
+      "image_url": ""
+    },
+    {
+      "text": "والاسم... لسه بيتكتب.",
+      "image_prompt": "a fountain pen writing on old paper, ink slowly forming, dark room, macro shot, cinematic, vertical",
+      "image_url": ""
+    },
+    {
+      "text": "لو سمعت الباب بيتفتح الليلة... متبصّش.",
+      "image_prompt": "dark corridor with a door opening at the end, single light beam, deep shadows, cinematic horror, vertical",
+      "image_url": ""
+    }
+  ]
+}
