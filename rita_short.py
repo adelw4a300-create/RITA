@@ -2,9 +2,10 @@
 # -*- coding: utf-8 -*-
 """
 RITA — 50s vertical short generator (free stack)
-  TTS   : edge-tts (Microsoft neural voices, free)
-  Images: pollinations.ai (free, no key — 1 image / 45s per network, so we retry)
-  Video : ffmpeg (Ken Burns + burned-in Arabic subtitles + progress bar)
+  Config : config.json (idea, script, scenes, voice, title, schedule)
+  TTS    : edge-tts (Microsoft neural voices, free)
+  Images : pollinations.ai (free, no key) OR custom image_url per scene
+  Video  : ffmpeg (Ken Burns + burned-in Arabic subtitles + progress bar)
 Output: 1080x1920 MP4, ~50s, ready for YouTube Shorts / TikTok / Reels.
 """
 import asyncio, json, os, subprocess, sys, time, urllib.parse, urllib.request
@@ -15,30 +16,62 @@ FONT = os.path.join(HERE, "fonts", "Cairo.ttf")
 OUT = os.path.join(HERE, "out")
 os.makedirs(OUT, exist_ok=True)
 
-# ---------------------------------------------------------------- script ----
-# (voice, text, image prompt)
-SCENES = [
-    ("ar-EG-SalmaNeural",
-     "في قرية مظلمة، كل ليلة الساعة ثلاثة وسبعة عشر، بيت واحد بس بينوّر.",
-     "cinematic dark arabic village at night, one old house with a single glowing warm window, thick fog, moody film still, vertical composition, 35mm"),
-    ("ar-EG-SalmaNeural",
-     "محدش عارف مين ساكن فيه. الباب بيتفتح لوحده... ويقفل لوحده.",
-     "old wooden door of a dark house slightly open, cold blue light spilling out, dust in the air, cinematic horror film still, vertical"),
-    ("ar-EG-SalmaNeural",
-     "اللي دخل مرة، رجع بعد ثلاثة أيام. ومش فاكر حاجة.",
-     "a lone silhouette walking away from a dark house at dawn, empty road, mist, cinematic wide shot, vertical"),
-    ("ar-EG-SalmaNeural",
-     "وفي الدرج، ملف قديم مكتوب عليه: اللي هيقرأ الاسم... هيبقى هو.",
-     "an old dusty paper file on a wooden drawer, handwritten arabic ink, candle light, close up, cinematic, vertical"),
-    ("ar-EG-SalmaNeural",
-     "والاسم... لسه بيتكتب.",
-     "a fountain pen writing on old paper, ink slowly forming, dark room, macro shot, cinematic, vertical"),
-    ("ar-EG-SalmaNeural",
-     "لو سمعت الباب بيتفتح الليلة... متبصّش.",
-     "dark corridor with a door opening at the end, single light beam, deep shadows, cinematic horror, vertical"),
-]
+# ---------------- config ----------------
+CFG_PATH = os.path.join(HERE, "config.json")
+DEFAULTS = {
+    "enabled": True,
+    "schedule_time": "08:00",
+    "timezone": "Africa/Cairo",
+    "voice": "ar-EG-SalmaNeural",
+    "voice_rate": "-8%",
+    "title": "RITA",
+    "intro_sub": "قصة غامضة · ٥٠ ثانية",
+    "outro_sub": "فيديو واحد كل يوم",
+    "idea": "",
+    "script": "",
+    "scenes": [],
+}
 
-VOICE_RATE = "-8%"
+
+def load_config():
+    cfg = dict(DEFAULTS)
+    if os.path.exists(CFG_PATH):
+        with open(CFG_PATH, encoding="utf-8") as f:
+            cfg.update(json.load(f))
+    return cfg
+
+
+CFG = load_config()
+VOICE = CFG.get("voice") or DEFAULTS["voice"]
+VOICE_RATE = CFG.get("voice_rate") or DEFAULTS["voice_rate"]
+TITLE = CFG.get("title") or "RITA"
+INTRO_SUB = CFG.get("intro_sub") or DEFAULTS["intro_sub"]
+OUTRO_SUB = CFG.get("outro_sub") or DEFAULTS["outro_sub"]
+
+# scenes: list of {text, image_prompt, image_url}
+SCENES = []
+for s in CFG.get("scenes") or []:
+    if not isinstance(s, dict):
+        continue
+    text = (s.get("text") or "").strip()
+    if not text:
+        continue
+    SCENES.append({
+        "text": text,
+        "image_prompt": (s.get("image_prompt") or "").strip(),
+        "image_url": (s.get("image_url") or "").strip(),
+    })
+
+if not SCENES:
+    # fallback: split script into lines, one scene per line
+    lines = [l.strip() for l in (CFG.get("script") or "").splitlines() if l.strip()]
+    for l in lines:
+        SCENES.append({"text": l, "image_prompt": "", "image_url": ""})
+
+if not SCENES:
+    print("ERROR: no scenes and no script in config.json", file=sys.stderr)
+    sys.exit(1)
+
 INTRO = 2.2      # seconds of title card
 OUTRO = 2.6      # seconds of end card
 GAP = 0.35       # silence between scenes
@@ -58,7 +91,7 @@ def dur(path):
     return float(r.stdout.strip())
 
 
-# ------------------------------------------------------------------- tts ----
+# ---------------- tts ----------------
 async def tts_line(text, voice, path):
     import edge_tts
     c = edge_tts.Communicate(text, voice, rate=VOICE_RATE, boundary="WordBoundary")
@@ -74,10 +107,29 @@ async def tts_line(text, voice, path):
     return words
 
 
-# ---------------------------------------------------------------- images ----
+# ---------------- images ----------------
+def download(url, path, attempts=3):
+    last = None
+    for k in range(attempts):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "RITA/1.0"})
+            with urllib.request.urlopen(req, timeout=180) as r:
+                data = r.read()
+            if len(data) > 2000 and data[:2] == b"\xff\xd8":
+                with open(path, "wb") as f:
+                    f.write(data)
+                return
+            last = f"bad payload {len(data)}B"
+        except Exception as e:
+            last = str(e)
+        print(f"  custom image retry {k+1}/{attempts} ({last})", flush=True)
+        time.sleep(5)
+    raise SystemExit(f"custom image download failed: {last}")
+
+
 def fetch_image(prompt, path, seed, attempts=10):
     """pollinations free tier: 1 image / 45s per network -> retry on 402."""
-    if os.path.exists(path) and os.path.getsize(path) > 20000:
+    if os.path.exists(path) and os.path.getsize(path) > 200000:
         return
     q = urllib.parse.quote(prompt)
     url = (f"https://image.pollinations.ai/prompt/{q}"
@@ -101,14 +153,13 @@ def fetch_image(prompt, path, seed, attempts=10):
     raise SystemExit(f"image fetch failed for seed {seed}: {last}")
 
 
-# ------------------------------------------------------------- subtitles ----
+# ---------------- subtitles ----------------
 def ass_time(t):
     h = int(t // 3600); m = int(t % 3600 // 60); s = t % 60
     return f"{h}:{m:02d}:{s:05.2f}"
 
 
 def build_ass(segments, path):
-    """segments: list of (start, end, text)"""
     head = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -133,23 +184,28 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         f.write(head + "\n".join(lines) + "\n")
 
 
-# ------------------------------------------------------------------ main ----
+# ---------------- main ----------------
 def main():
     work = os.path.join(OUT, "work")
     os.makedirs(work, exist_ok=True)
 
     # 1) TTS + images
     audio_paths, words_all, img_paths = [], [], []
-    for i, (voice, text, prompt) in enumerate(SCENES):
+    for i, sc in enumerate(SCENES):
         ap = os.path.join(work, f"v{i}.mp3")
         if not os.path.exists(ap):
-            w = asyncio.run(tts_line(text, voice, ap))
+            w = asyncio.run(tts_line(sc["text"], VOICE, ap))
             json.dump(w, open(os.path.join(work, f"v{i}.json"), "w"), ensure_ascii=False)
         else:
             w = json.load(open(os.path.join(work, f"v{i}.json")))
         audio_paths.append(ap); words_all.append(w)
         ip = os.path.join(work, f"img{i}.jpg")
-        fetch_image(prompt, ip, seed=100 + i * 7)
+        if sc["image_url"]:
+            if not (os.path.exists(ip) and os.path.getsize(ip) > 2000):
+                download(sc["image_url"], ip)
+        else:
+            prompt = sc["image_prompt"] or "cinematic dark moody scene, vertical composition"
+            fetch_image(prompt, ip, seed=100 + i * 7)
         img_paths.append(ip)
         print(f"scene {i}: audio {dur(ap):.2f}s  img {os.path.getsize(ip)//1024}KB", flush=True)
 
@@ -159,7 +215,7 @@ def main():
     for i, ap in enumerate(audio_paths):
         d = dur(ap)
         scene_times.append((t, t + d))
-        segs.append((t, t + d, SCENES[i][1]))
+        segs.append((t, t + d, SCENES[i]["text"]))
         t += d + GAP
     total = t - GAP + OUTRO
     print(f"total duration: {total:.2f}s", flush=True)
@@ -214,8 +270,8 @@ def main():
 
     intro = os.path.join(work, "intro.mp4")
     outro = os.path.join(work, "outro.mp4")
-    card("RITA", "قصة غامضة · ٥٠ ثانية", intro, INTRO)
-    card("RITA", "فيديو واحد كل يوم", outro, OUTRO)
+    card(TITLE, INTRO_SUB, intro, INTRO)
+    card(TITLE, OUTRO_SUB, outro, OUTRO)
 
     vlst = os.path.join(work, "video.txt")
     with open(vlst, "w") as f:
