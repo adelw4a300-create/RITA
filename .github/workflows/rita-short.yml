@@ -6,9 +6,11 @@ on:
     branches: [main]
     paths:
       - "rita_short.py"
+      - "config.json"
       - ".github/workflows/rita-short.yml"
   schedule:
-    - cron: "0 6 * * *"   # 08:00 Cairo (UTC+2)
+    # every hour on the hour — the job itself checks config.json schedule_time
+    - cron: "0 * * * *"
 
 permissions:
   contents: write
@@ -27,26 +29,55 @@ jobs:
           echo "state=$STATE" >> "$GITHUB_OUTPUT"
           echo "System state: $STATE"
 
-      - name: Skip when system is stopped
-        if: steps.state.outputs.state == 'off' && github.event_name == 'schedule'
+      - name: Check schedule (config.json)
+        id: sched
         run: |
-          echo "System is OFF (system_state.txt = off) — skipping scheduled build."
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, datetime
+          try:
+              from zoneinfo import ZoneInfo
+          except Exception:
+              ZoneInfo = None
+          cfg = {}
+          if os.path.exists("config.json"):
+              cfg = json.load(open("config.json", encoding="utf-8"))
+          enabled = cfg.get("enabled", True)
+          st = (cfg.get("schedule_time") or "08:00").strip()
+          tz = cfg.get("timezone") or "Africa/Cairo"
+          now = datetime.datetime.now(ZoneInfo(tz)) if ZoneInfo else datetime.datetime.utcnow()
+          hhmm = now.strftime("%H:%M")
+          due = (hhmm == st)
+          print(f"enabled={'true' if enabled else 'false'}")
+          print(f"due={'true' if due else 'false'}")
+          print(f"now={hhmm} tz={tz} schedule={st}")
+          PY
+
+      - name: Skip when system is stopped
+        if: steps.state.outputs.state == 'off' || steps.sched.outputs.enabled == 'false'
+        run: |
+          echo "System is OFF (system_state.txt / config.json enabled=false) — skipping."
+          exit 0
+
+      - name: Skip when not scheduled time
+        if: github.event_name == 'schedule' && steps.sched.outputs.due != 'true'
+        run: |
+          echo "Not the configured schedule time — skipping this hourly tick."
           exit 0
 
       - uses: actions/setup-python@v5
-        if: steps.state.outputs.state != 'off' || github.event_name != 'schedule'
+        if: steps.state.outputs.state != 'off' && steps.sched.outputs.enabled != 'false' && (github.event_name != 'schedule' || steps.sched.outputs.due == 'true')
         with:
           python-version: "3.11"
 
       - name: Install ffmpeg + python deps
-        if: steps.state.outputs.state != 'off' || github.event_name != 'schedule'
+        if: steps.state.outputs.state != 'off' && steps.sched.outputs.enabled != 'false' && (github.event_name != 'schedule' || steps.sched.outputs.due == 'true')
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
           pip install --quiet edge-tts google-api-python-client google-auth
 
       - name: Download Arabic font (Cairo)
-        if: steps.state.outputs.state != 'off' || github.event_name != 'schedule'
+        if: steps.state.outputs.state != 'off' && steps.sched.outputs.enabled != 'false' && (github.event_name != 'schedule' || steps.sched.outputs.due == 'true')
         run: |
           mkdir -p fonts
           curl -sL -o fonts/Cairo.ttf "https://github.com/google/fonts/raw/main/ofl/cairo/Cairo%5Bslnt%2Cwght%5D.ttf"
@@ -54,7 +85,7 @@ jobs:
 
       - name: Build the 50s short
         id: build
-        if: steps.state.outputs.state != 'off' || github.event_name != 'schedule'
+        if: steps.state.outputs.state != 'off' && steps.sched.outputs.enabled != 'false' && (github.event_name != 'schedule' || steps.sched.outputs.due == 'true')
         continue-on-error: true
         run: |
           set -o pipefail
