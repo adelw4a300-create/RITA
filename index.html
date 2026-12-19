@@ -32,14 +32,12 @@
     padding:0 0 40px;
   }
   body::before{
-    content:"";
-    position:fixed;inset:-20% -20% auto -20%;height:70vh;
+    content:"";position:fixed;inset:-20% -20% auto -20%;height:70vh;
     background:
       radial-gradient(45% 55% at 25% 20%, rgba(255,61,127,.20), transparent 70%),
       radial-gradient(45% 55% at 78% 8%, rgba(139,92,246,.22), transparent 70%),
       radial-gradient(40% 50% at 50% 60%, rgba(34,211,238,.10), transparent 70%);
-    filter:blur(20px);
-    pointer-events:none;z-index:0;
+    filter:blur(20px);pointer-events:none;z-index:0;
   }
   .wrap{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:0 18px}
 
@@ -232,7 +230,7 @@
   <div class="btns">
     <button class="btn dialogue" data-panel="p-dialogue" aria-expanded="false">
       <span class="ico">💬</span>
-      <span class="lbl">وضع الحوار<span class="sub">بنتان تتكلمان · ألغاز وحكايات ونصائح</span></span>
+      <span class="lbl">وضع الحوار<span class="sub">بتان تتكلمان · ألغاز وحكايات ونصائح</span></span>
       <span class="arrow">‹</span>
     </button>
 
@@ -257,6 +255,7 @@
     <div class="ctrl-row">
       <button class="ctrl-btn start" id="btn-start" type="button">▶ Start</button>
       <button class="ctrl-btn stop" id="btn-stop" type="button">■ Stop</button>
+      <button class="ctrl-btn ghost" id="btn-settings" type="button">⚙ الإعدادات</button>
     </div>
     <div class="export-row">
       <a id="dl-video" href="shorts/rita_short_50s.mp4" download>⬇ تحميل الفيديو</a>
@@ -265,9 +264,65 @@
     <p class="ctrl-note" id="ctrl-note">السيستم بيبني فيديو شورت ٥٠ ثانية كل يوم الساعة ٨ الصبح (القاهرة) ويرفعه تلقائيًا على Google Drive في مجلد <b>RITA</b>.</p>
   </section>
 
+  <section class="panel" id="p-settings">
+    <h2>⚙ إعدادات السيستم</h2>
+    <p class="lead">غيّر أي حاجة في السيستم من هنا — الفكرة، السكربت، الصور، وقت النزول، والصوت.</p>
+
+    <div class="rows">
+      <div class="row"><span class="k">وقت النزول</span><span class="v">
+        <input id="set-time" type="time" value="08:00" style="background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;color:#fff;padding:8px 10px;font-family:inherit;font-size:14px">
+        <span style="font-size:12px;color:var(--dim)"> بتوقيت القاهرة</span>
+      </span></div>
+      <div class="row"><span class="k">الصوت</span><span class="v">
+        <select id="set-voice" style="background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;color:#fff;padding:8px 10px;font-family:inherit;font-size:14px">
+          <option value="ar-EG-SalmaNeural">سلمى (مصرية)</option>
+          <option value="ar-EG-ShakirNeural">شاكر (مصري)</option>
+          <option value="ar-SA-ZariyahNeural">زارية (سعودية)</option>
+          <option value="ar-SA-HamedNeural">حامد (سعودي)</option>
+        </select>
+      </span></div>
+      <div class="row"><span class="k">سرعة الصوت</span><span class="v">
+        <input id="set-rate" type="text" value="-8%" style="background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;color:#fff;padding:8px 10px;font-family:inherit;font-size:14px;width:90px">
+      </span></div>
+    </div>
+
+    <div class="ready" style="margin-top:16px">
+      <div class="ready-head">
+        <div><h3>الفكرة</h3><div class="tagline">سطر واحد يوصف الفيديو</div></div>
+      </div>
+      <textarea id="set-idea" rows="2" style="width:100%;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);border-radius:13px;color:#e8e8f2;padding:12px 14px;font-family:inherit;font-size:14px;line-height:1.8"></textarea>
+    </div>
+
+    <div class="ready" style="margin-top:14px">
+      <div class="ready-head">
+        <div><h3>السكربت</h3><div class="tagline">كل سطر = مشهد واحد (٣٥–٤٥ ثانية)</div></div>
+      </div>
+      <textarea id="set-script" rows="7" style="width:100%;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);border-radius:13px;color:#e8e8f2;padding:12px 14px;font-family:inherit;font-size:14px;line-height:1.9"></textarea>
+    </div>
+
+    <div class="ready" style="margin-top:14px">
+      <div class="ready-head">
+        <div><h3>المشاهد والصور</h3><div class="tagline">لكل مشهد: النص + وصف الصورة أو رابط صورة</div></div>
+        <button class="copy-btn" id="btn-add-scene" type="button">＋ مشهد</button>
+      </div>
+      <div id="set-scenes" class="rows"></div>
+    </div>
+
+    <div class="export-row" style="margin-top:16px">
+      <button class="ctrl-btn start" id="btn-save-settings" type="button">💾 حفظ الإعدادات</button>
+      <button class="ctrl-btn ghost" id="btn-build-now" type="button">⚡ اعمل الفيديو الآن</button>
+      <button class="ctrl-btn ghost" id="btn-reset-settings" type="button">↺ استرجاع الافتراضي</button>
+    </div>
+    <p class="ctrl-note" id="set-note">الإعدادات بتتحفظ في المتصفح. عشان السيستم يقرأها في البناء التلقائي، اضغط «حفظ» وبعدها «اعمل الفيديو الآن» — أو انسخ الـ JSON وارفعه في <b>config.json</b> في المستودع.</p>
+    <div class="export-row">
+      <button class="ctrl-btn ghost" id="btn-copy-config" type="button">📋 نسخ config.json</button>
+      <a id="lnk-config" href="config.json" target="_blank" rel="noopener">📄 فتح config.json</a>
+    </div>
+  </section>
+
   <section class="panel" id="p-dialogue">
     <h2>وضع الحوار</h2>
-    <p class="lead">بنتان تتكلمان: واحدة تسأل وواحدة تجيب. سريع وملوّن.</p>
+    <p class="lead">بتان تتكلمان: واحدة تسأل وواحدة تجيب. سريع وملوّن.</p>
     <div class="meta">
       <span class="chip hot">٣٥–٤٥ ثانية</span>
       <span class="chip">كرتون ملوّن</span>
@@ -490,6 +545,139 @@
           setTimeout(function () { bDrive.innerHTML = original; bDrive.disabled = false; }, 1800);
         });
     });
+  })();
+
+  /* ---- settings panel ---- */
+  (function () {
+    var KEY = 'rita_config_v1';
+    var btn = document.getElementById('btn-settings');
+    var panel = document.getElementById('p-settings');
+    var elTime = document.getElementById('set-time');
+    var elVoice = document.getElementById('set-voice');
+    var elRate = document.getElementById('set-rate');
+    var elIdea = document.getElementById('set-idea');
+    var elScript = document.getElementById('set-script');
+    var elScenes = document.getElementById('set-scenes');
+    var note = document.getElementById('set-note');
+    var DEFAULT = {
+      enabled: true, schedule_time: '08:00', timezone: 'Africa/Cairo',
+      voice: 'ar-EG-SalmaNeural', voice_rate: '-8%',
+      title: 'RITA', intro_sub: 'قصة غامضة · ٥٠ ثانية', outro_sub: 'فيديو واحد كل يوم',
+      idea: '', script: '', scenes: []
+    };
+
+    function sceneRow(sc) {
+      var d = document.createElement('div');
+      d.className = 'row';
+      d.style.flexDirection = 'column';
+      d.style.gap = '8px';
+      d.innerHTML =
+        '<div style="display:flex;gap:8px;align-items:center;width:100%">' +
+          '<span class="k" style="min-width:auto">نص المشهد</span>' +
+          '<button type="button" class="copy-btn" data-del style="margin-inline-start:auto">✕</button>' +
+        '</div>' +
+        '<textarea data-f="text" rows="2" style="width:100%;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);border-radius:11px;color:#e8e8f2;padding:10px 12px;font-family:inherit;font-size:13.5px;line-height:1.8"></textarea>' +
+        '<input data-f="image_prompt" type="text" placeholder="وصف الصورة (إنجليزي)" style="width:100%;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);border-radius:11px;color:#e8e8f2;padding:10px 12px;font-family:inherit;font-size:13px">' +
+        '<input data-f="image_url" type="text" placeholder="أو رابط صورة مباشر (اختياري)" style="width:100%;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);border-radius:11px;color:#e8e8f2;padding:10px 12px;font-family:inherit;font-size:13px">';
+      d.querySelector('[data-f="text"]').value = sc.text || '';
+      d.querySelector('[data-f="image_prompt"]').value = sc.image_prompt || '';
+      d.querySelector('[data-f="image_url"]').value = sc.image_url || '';
+      d.querySelector('[data-del]').addEventListener('click', function () { d.remove(); });
+      return d;
+    }
+
+    function renderScenes(list) {
+      elScenes.innerHTML = '';
+      (list || []).forEach(function (sc) { elScenes.appendChild(sceneRow(sc)); });
+    }
+
+    function collect() {
+      var scenes = [];
+      elScenes.querySelectorAll('.row').forEach(function (r) {
+        var t = r.querySelector('[data-f="text"]').value.trim();
+        if (!t) return;
+        scenes.push({
+          text: t,
+          image_prompt: r.querySelector('[data-f="image_prompt"]').value.trim(),
+          image_url: r.querySelector('[data-f="image_url"]').value.trim()
+        });
+      });
+      return {
+        enabled: true,
+        schedule_time: elTime.value || '08:00',
+        timezone: 'Africa/Cairo',
+        voice: elVoice.value,
+        voice_rate: elRate.value || '-8%',
+        title: 'RITA',
+        intro_sub: 'قصة غامضة · ٥٠ ثانية',
+        outro_sub: 'فيديو واحد كل يوم',
+        idea: elIdea.value.trim(),
+        script: elScript.value.trim(),
+        scenes: scenes
+      };
+    }
+
+    function fill(cfg) {
+      elTime.value = cfg.schedule_time || '08:00';
+      elVoice.value = cfg.voice || 'ar-EG-SalmaNeural';
+      elRate.value = cfg.voice_rate || '-8%';
+      elIdea.value = cfg.idea || '';
+      elScript.value = cfg.script || '';
+      renderScenes(cfg.scenes || []);
+    }
+
+    function load() {
+      var saved = null;
+      try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+      if (saved) { fill(saved); return; }
+      fetch('config.json', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (c) { fill(c); })
+        .catch(function () { fill(DEFAULT); });
+    }
+
+    btn.addEventListener('click', function () {
+      var isOpen = panel.classList.contains('open');
+      document.querySelectorAll('.panel').forEach(function (p) { p.classList.remove('open'); });
+      document.querySelectorAll('.btn[data-panel]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+      if (!isOpen) {
+        panel.classList.add('open');
+        setTimeout(function () { panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 60);
+      }
+    });
+
+    document.getElementById('btn-add-scene').addEventListener('click', function () {
+      elScenes.appendChild(sceneRow({ text: '', image_prompt: '', image_url: '' }));
+    });
+
+    document.getElementById('btn-save-settings').addEventListener('click', function () {
+      var cfg = collect();
+      try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {}
+      note.innerHTML = '✅ <b>اتحفظت</b> — ' + cfg.scenes.length + ' مشهد. عشان البناء التلقائي يقرأها، انسخ الـ JSON وارفعه في <b>config.json</b> في المستودع.';
+    });
+
+    document.getElementById('btn-reset-settings').addEventListener('click', function () {
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      fill(DEFAULT);
+      note.innerHTML = '↺ رجعت للافتراضي.';
+    });
+
+    document.getElementById('btn-copy-config').addEventListener('click', function () {
+      var txt = JSON.stringify(collect(), null, 2);
+      var b = this, orig = b.innerHTML;
+      function done() { b.innerHTML = '✅ تم النسخ'; setTimeout(function () { b.innerHTML = orig; }, 1600); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(done).catch(function () {});
+      }
+    });
+
+    document.getElementById('btn-build-now').addEventListener('click', function () {
+      var cfg = collect();
+      try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {}
+      note.innerHTML = '⚡ <b>اعمل الفيديو الآن</b> — البناء الفوري بيتم من GitHub Actions: افتح <a href="https://github.com/adelw4a300-create/RITA/actions/workflows/rita-short.yml" target="_blank" rel="noopener" style="color:#a5eeff">Actions → RITA Short → Run workflow</a>. (الصفحة ثابتة ومش بتقدر تشغّل البناء لوحدها.)';
+    });
+
+    load();
   })();
 </script>
 </body>
