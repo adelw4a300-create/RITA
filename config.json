@@ -7,37 +7,37 @@
   "title": "RITA",
   "intro_sub": "قصة غامضة · ٥٠ ثانية",
   "outro_sub": "فيديو واحد كل يوم",
-  "idea": "قصة «البيت اللي بينوّر الساعة ٣:١٧» — بيت واحد في قرية مظلمة بينوّر كل ليلة في نفس الوقت، ومحدش عارف مين ساكن فيه.",
-  "script": "في قرية مظلمة، كل ليلة الساعة ٣:١٧، بيت واحد بس بينوّر.\nمحدش عارف مين ساكن فيه. الباب بيتفتح لوحده... ويقفل لوحده.\nاللي دخل مرة، رجع بعد ٣ أيام. ومش فاكر حاجة.\nوفي الدرج، ملف مكتوب عليه: «اللي هيقرأ الاسم... هيبقى هو.»\nوالاسم... لسه بيتكتب.\nلو سمعت الباب بيتفتح الليلة... متبصّش.",
+  "idea": "قصة «المرآة اللي بتتأخر ثانية» — كل يوم الصبح البنت تشوف نفسها في المرآة، بس انعكاسها بيتحرك بعدها بثانية واحدة. في الآخر بتكتشف إن اللي بيتأخر مش الانعكاس... هي.",
+  "script": "في كل صباح، تقف سلمى أمام مرآة غرفتها القديمة. ترفع يدها... لكن انعكاسها يرفعها بعد ثانية.\nتظن أنها تتوهم. تجرب مرة أخرى. نفس الشيء.\nتبتسم للصورة... فتبتسم الصورة بعدها بلحظة.\nتصرخ، فيصرخ انعكاسها بعد ثانية.\nتقرر تكسر المرآة. ترفع الكرسي...\nلكن اللي يتحطم مش الزجاج. اللي يتحطم هو اللي واقف قدامه.",
   "scenes": [
     {
-      "text": "في قرية مظلمة، كل ليلة الساعة ٣:١٧، بيت واحد بس بينوّر.",
-      "image_prompt": "cinematic dark arabic village at night, one old house with a single glowing warm window, thick fog, moody film still, vertical composition, 35mm",
+      "text": "في كل صباح، تقف سلمى أمام مرآة غرفتها القديمة. ترفع يدها... لكن انعكاسها يرفعها بعد ثانية.",
+      "image_prompt": "young woman standing in front of an old ornate mirror in a dim bedroom, morning light through curtains, cinematic moody film still, vertical composition, 35mm",
       "image_url": ""
     },
     {
-      "text": "محدش عارف مين ساكن فيه. الباب بيتفتح لوحده... ويقفل لوحده.",
-      "image_prompt": "old wooden door of a dark house slightly open, cold blue light spilling out, dust in the air, cinematic horror film still, vertical",
+      "text": "تظن أنها تتوهم. تجرب مرة أخرى. نفس الشيء.",
+      "image_prompt": "close up of a hand raised toward a dusty antique mirror, reflection slightly delayed, dark room, cinematic horror still, vertical",
       "image_url": ""
     },
     {
-      "text": "اللي دخل مرة، رجع بعد ٣ أيام. ومش فاكر حاجة.",
-      "image_prompt": "a lone silhouette walking away from a dark house at dawn, empty road, mist, cinematic wide shot, vertical",
+      "text": "تبتسم للصورة... فتبتسم الصورة بعدها بلحظة.",
+      "image_prompt": "a woman's face reflected in an old mirror, faint smile, cold blue light, eerie atmosphere, cinematic close up, vertical",
       "image_url": ""
     },
     {
-      "text": "وفي الدرج، ملف مكتوب عليه: «اللي هيقرأ الاسم... هيبقى هو.»",
-      "image_prompt": "an old dusty paper file on a wooden drawer, handwritten arabic ink, candle light, close up, cinematic, vertical",
+      "text": "تصرخ، فيصرخ انعكاسها بعد ثانية.",
+      "image_prompt": "screaming woman facing a mirror in a dark room, distorted reflection, dramatic lighting, cinematic horror, vertical",
       "image_url": ""
     },
     {
-      "text": "والاسم... لسه بيتكتب.",
-      "image_prompt": "a fountain pen writing on old paper, ink slowly forming, dark room, macro shot, cinematic, vertical",
+      "text": "تقرر تكسر المرآة. ترفع الكرسي...",
+      "image_prompt": "woman holding a wooden chair raised in front of a large mirror, dark bedroom, tense cinematic moment, vertical",
       "image_url": ""
     },
     {
-      "text": "لو سمعت الباب بيتفتح الليلة... متبصّش.",
-      "image_prompt": "dark corridor with a door opening at the end, single light beam, deep shadows, cinematic horror, vertical",
+      "text": "لكن اللي يتحطم مش الزجاج. اللي يتحطم هو اللي واقف قدامه.",
+      "image_prompt": "shattered mirror on the floor, empty room, a single silhouette missing, dust in the air, cinematic ending shot, vertical",
       "image_url": ""
     }
   ]
