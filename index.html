@@ -308,6 +308,18 @@
       <div id="set-scenes" class="rows"></div>
     </div>
 
+    <div class="ready" style="margin-top:14px">
+      <div class="ready-head">
+        <div><h3>🔑 GitHub Token</h3><div class="tagline">يتحفظ في المتصفح بس — مش بيتبعت لأي مكان غير GitHub</div></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <input id="set-token" type="password" autocomplete="off" placeholder="الصق التوكن هنا" style="flex:1 1 120px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);border-radius:11px;color:#e8e8f2;padding:10px 12px;font-family:inherit;font-size:14px;letter-spacing:4px">
+        <button class="ctrl-btn start" id="btn-save-token" type="button" style="flex:0 0 auto">حفظ التوكن</button>
+        <button class="ctrl-btn ghost" id="btn-clear-token" type="button" style="flex:0 0 auto;font-size:12.5px;padding:10px 12px">مسح التوكن</button>
+      </div>
+      <p class="ctrl-note" id="token-note" style="margin-top:8px"></p>
+    </div>
+
     <div class="export-row" style="margin-top:16px">
       <button class="ctrl-btn start" id="btn-save-settings" type="button">💾 حفظ الإعدادات</button>
       <button class="ctrl-btn ghost" id="btn-build-now" type="button">⚡ اعمل الفيديو الآن</button>
@@ -671,10 +683,122 @@
       }
     });
 
+    /* ---- GitHub token (localStorage only) ---- */
+    var TOKEN_KEY = 'rita_github_token';
+    var elToken = document.getElementById('set-token');
+    var tokenNote = document.getElementById('token-note');
+
+    function getToken() {
+      try { return (localStorage.getItem(TOKEN_KEY) || '').trim(); } catch (e) { return ''; }
+    }
+
+    function showTokenState() {
+      var t = getToken();
+      if (t) {
+        elToken.value = '';
+        elToken.placeholder = '•••• (محفوظ)';
+        tokenNote.innerHTML = '✅ التوكن محفوظ في المتصفح.';
+      } else {
+        elToken.placeholder = 'الصق التوكن هنا';
+        tokenNote.innerHTML = 'مفيش توكن محفوظ.';
+      }
+    }
+
+    document.getElementById('btn-save-token').addEventListener('click', function () {
+      var v = (elToken.value || '').trim();
+      if (!v) {
+        tokenNote.innerHTML = '⚠️ اكتب التوكن الأول.';
+        return;
+      }
+      try { localStorage.setItem(TOKEN_KEY, v); } catch (e) {}
+      showTokenState();
+    });
+
+    document.getElementById('btn-clear-token').addEventListener('click', function () {
+      try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+      elToken.value = '';
+      showTokenState();
+      tokenNote.innerHTML = '🗑️ ات مسح التوكن.';
+    });
+
+    showTokenState();
+
+    /* ---- build now: upload config.json + dispatch workflow ---- */
+    var REPO_OWNER = 'adelw4a300-create';
+    var REPO_NAME = 'RITA';
+    var WORKFLOW_FILE = 'rita-short.yml';
+
+    function ghHeaders(token) {
+      return {
+        'Authorization': 'Bearer ' + token,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      };
+    }
+
+    function b64utf8(str) {
+      var bytes = new TextEncoder().encode(str);
+      var bin = '';
+      for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
     document.getElementById('btn-build-now').addEventListener('click', function () {
+      var btnBuild = this;
       var cfg = collect();
       try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {}
-      note.innerHTML = '⚡ <b>اعمل الفيديو الآن</b> — البناء الفوري بيتم من GitHub Actions: افتح <a href="https://github.com/adelw4a300-create/RITA/actions/workflows/rita-short.yml" target="_blank" rel="noopener" style="color:#a5eeff">Actions → RITA Short → Run workflow</a>. (الصفحة ثابتة ومش بتقدر تشغّل البناء لوحدها.)';
+
+      var token = getToken();
+      if (!token) {
+        note.innerHTML = '⚠️ <b>حط التوكن الأول</b> — اكتبه في خانة GitHub Token فوق واضغط «حفظ التوكن».';
+        return;
+      }
+
+      btnBuild.disabled = true;
+      note.innerHTML = '⏳ <b>جاري الرفع...</b>';
+
+      var apiBase = 'https://api.github.com/repos/' + REPO_OWNER + '/' + REPO_NAME;
+      var headers = ghHeaders(token);
+
+      fetch(apiBase + '/contents/config.json?ref=main', { headers: headers, cache: 'no-store' })
+        .then(function (r) {
+          if (!r.ok) throw new Error('قراءة config.json فشلت (HTTP ' + r.status + ')');
+          return r.json();
+        })
+        .then(function (file) {
+          return fetch(apiBase + '/contents/config.json', {
+            method: 'PUT',
+            headers: headers,
+            body: JSON.stringify({
+              message: 'config: update from settings panel',
+              content: b64utf8(JSON.stringify(cfg, null, 2)),
+              sha: file.sha,
+              branch: 'main'
+            })
+          });
+        })
+        .then(function (r) {
+          if (!r.ok) return r.text().then(function (t) { throw new Error('رفع config.json فشل (HTTP ' + r.status + ') ' + t); });
+          return r.json();
+        })
+        .then(function () {
+          note.innerHTML = '✅ <b>تم الرفع</b> — جاري تشغيل الفيديو...';
+          return fetch(apiBase + '/actions/workflows/' + WORKFLOW_FILE + '/dispatches', {
+            method: 'POST',
+            headers: headers,
+            body: JSON.stringify({ ref: 'main' })
+          });
+        })
+        .then(function (r) {
+          if (r.status !== 204 && !r.ok) {
+            return r.text().then(function (t) { throw new Error('تشغيل الـ workflow فشل (HTTP ' + r.status + ') ' + t); });
+          }
+          note.innerHTML = '🚀 <b>تم تشغيل الفيديو</b> — الـ workflow «RITA Short» اشتغل على branch main. الفيديو هيظهر في shorts/ بعد شوية.';
+        })
+        .catch(function (err) {
+          note.innerHTML = '❌ <b>خطأ:</b> ' + (err && err.message ? err.message : String(err));
+        })
+        .then(function () { btnBuild.disabled = false; });
     });
 
     load();
